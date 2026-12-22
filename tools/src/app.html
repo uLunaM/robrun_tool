@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ROB RUN Crew Sheet: valuator, heists, item finder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0e0e0c; --s1:#161613; --s2:#1d1d19; --line:#2c2b26; --line2:#3a3832;
+  --ink:#ece8df; --mute:#959082; --dim:#6b675d;
+  --acc:#ff7a1a; --acc-ink:#1a0d02;
+  --ok:#7cc47f; --warn:#e6b43c; --bad:#e5554b;
+  --r-unc:#6fc36b; --r-epic:#b07cf0; --r-leg:#f0b93a; --r-exo:#ff5c5c; --r-com:#a9a598;
+  --hd:"Barlow Condensed","Arial Narrow",sans-serif;
+  --tx:"IBM Plex Sans",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--tx)}
+a{color:var(--acc)}
+button,input,select{font:inherit;color:inherit}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+header.top{position:sticky;top:0;z-index:20;background:rgba(14,14,12,.96);border-bottom:1px solid var(--line);backdrop-filter:none}
+.bar{max-width:1280px;margin:0 auto;display:flex;align-items:center;gap:20px;padding:10px 20px;flex-wrap:wrap}
+.brand{font:700 22px/1 var(--hd);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.brand b{color:var(--acc)}
+.brand small{display:block;font:500 11px/1.2 var(--tx);letter-spacing:.02em;text-transform:none;color:var(--dim);margin-top:3px}
+nav.tabs{display:flex;gap:2px;flex-wrap:wrap}
+nav.tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:10px 12px 8px;font:600 15px var(--hd);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);cursor:pointer;min-height:44px}
+nav.tabs button:hover{color:var(--ink)}
+nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+main{max-width:1280px;margin:0 auto;padding:20px}
+section.view{display:none}
+section.view.on{display:block}
+h2{font:700 28px/1.1 var(--hd);text-transform:uppercase;letter-spacing:.03em;margin:0 0 4px}
+h3{font:700 18px/1.2 var(--hd);text-transform:uppercase;letter-spacing:.05em;margin:0 0 8px}
+.lede{color:var(--mute);margin:0 0 18px;max-width:72ch}
+.panel{background:var(--s1);border:1px solid var(--line);border-radius:6px;padding:16px}
+.grid-val{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:16px;align-items:start}
+@media (max-width:900px){.grid-val{grid-template-columns:1fr}}
+label.f{display:block;font-size:12px;color:var(--mute);margin:0 0 6px;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.inp{width:100%;background:var(--bg);border:1px solid var(--line2);border-radius:4px;padding:10px 12px;min-height:44px}
+.inp:focus,button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.search-wrap{position:relative}
+.sugg{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--s2);border:1px solid var(--line2);border-radius:4px;max-height:340px;overflow:auto;z-index:10;display:none}
+.sugg.on{display:block}
+.sugg button{display:flex;width:100%;justify-content:space-between;gap:10px;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 12px;text-align:left;cursor:pointer;min-height:40px}
+.sugg button:hover,.sugg button.hl{background:#2a2924}
+.sugg .meta{color:var(--mute);font-size:12px;white-space:nowrap}
+.row{display:flex;gap:8px;align-items:center}
+.qty{width:84px}
+.btn{background:var(--s2);border:1px solid var(--line2);border-radius:4px;padding:8px 14px;min-height:40px;cursor:pointer;font-weight:600}
+.btn:hover{border-color:var(--mute)}
+.btn.pri{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.ghost{background:none}
+.btn.sm{min-height:32px;padding:4px 10px;font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--bg);border:1px solid var(--line2);border-radius:3px;padding:6px 9px;font-size:12px;cursor:pointer;min-height:32px}
+.chip:hover{border-color:var(--acc)}
+.seg{display:flex;border:1px solid var(--line2);border-radius:4px;overflow:hidden}
+.seg button{flex:1;background:var(--bg);border:0;border-right:1px solid var(--line2);padding:8px 4px;cursor:pointer;font-size:12px;min-height:40px;line-height:1.15}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);font-weight:600}
+.stack>*+*{margin-top:16px}
+hr.sep{border:0;border-top:1px solid var(--line);margin:16px 0}
+.totals{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-bottom:12px}
+.totals>div{padding:12px 14px;background:var(--s1);border-right:1px solid var(--line)}
+.totals>div:last-child{border-right:0}
+.totals .k{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);font-weight:600}
+.totals .v{font:600 22px/1.25 var(--mono);margin-top:2px}
+.totals .grand .v{color:var(--acc);font-size:26px}
+@media (max-width:640px){.totals{grid-template-columns:1fr 1fr}.totals>div:nth-child(2){border-right:0}.totals>div:nth-child(-n+2){border-bottom:1px solid var(--line)}}
+.cap{height:8px;background:var(--bg);border:1px solid var(--line2);border-radius:2px;overflow:hidden;margin:6px 0 2px}
+.cap i{display:block;height:100%;background:var(--ok)}
+.cap.over i{background:var(--bad)}
+table{width:100%;border-collapse:collapse}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mute);text-align:left;font-weight:600;padding:8px;border-bottom:1px solid var(--line2);white-space:nowrap;cursor:default}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.r,th.r{text-align:right}
+tr.left td{opacity:.45}
+.tbl-wrap{overflow:auto}
+.qcell{display:flex;align-items:center;gap:4px}
+.qcell input{width:70px;background:var(--bg);border:1px solid var(--line2);border-radius:3px;padding:5px 6px;text-align:right;min-height:32px}
+.x{background:none;border:0;color:var(--dim);cursor:pointer;font-size:18px;width:32px;height:32px;border-radius:3px}
+.x:hover{color:var(--bad);background:var(--s2)}
+.rar{font-weight:600}
+.rar.unc{color:var(--r-unc)}.rar.epic{color:var(--r-epic)}.rar.leg{color:var(--r-leg)}.rar.exo{color:var(--r-exo)}
+.tag{display:inline-block;font:600 10px/1 var(--tx);letter-spacing:.06em;text-transform:uppercase;padding:3px 5px;border-radius:2px;border:1px solid currentColor;margin-left:6px;vertical-align:1px;white-space:nowrap}
+.tag.keep{color:var(--bad)}.tag.coll{color:var(--r-leg)}.tag.empty{color:var(--warn)}.tag.trunk{color:var(--mute)}.tag.cash{color:var(--ok)}
+.sub{color:var(--mute);font-size:12px}
+.empty-state{padding:40px 16px;text-align:center;color:var(--mute);border:1px dashed var(--line2);border-radius:6px}
+.alerts{margin:12px 0 0;padding:0;list-style:none}
+.alerts li{padding:9px 12px;border:1px solid var(--line);background:var(--s1);border-radius:4px;margin-bottom:6px;font-size:13px}
+.alerts li b{color:var(--warn)}
+.alerts li.good b{color:var(--ok)}
+/* heists */
+.heists{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+@media (max-width:900px){.heists{grid-template-columns:1fr}}
+.heist{background:var(--s1);border:1px solid var(--line);border-radius:6px;padding:18px}
+.heist .where{color:var(--mute);font-size:13px;margin-bottom:10px}
+.heist .pay{font-family:var(--mono);font-size:13px;color:var(--ink);background:var(--bg);border:1px solid var(--line);padding:8px 10px;border-radius:4px;margin:0 0 12px}
+.need{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}
+.need .n{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--line2);border-radius:4px;background:var(--bg)}
+.need .n.have{border-color:var(--ok)}
+.need .n .st{font-size:12px;font-weight:600;color:var(--mute);white-space:nowrap}
+.need .n.have .st{color:var(--ok)}
+.recipe{margin:4px 0 0 0;padding:0 0 0 14px;font-size:12px;color:var(--mute);list-style:none}
+.recipe li::before{content:"↳ ";color:var(--dim)}
+.recipe li.ok{color:var(--ok)}
+ol.steps{margin:0 0 12px;padding-left:20px}
+ol.steps li{margin-bottom:5px}
+dl.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:13px}
+dl.facts dt{color:var(--mute)}
+dl.facts dd{margin:0}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.filters .inp{max-width:340px}
+.yes{color:var(--ok)}.no{color:var(--bad)}
+/* finder */
+.find-cat{font:600 11px var(--tx);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+/* guides */
+.guides{display:grid;grid-template-columns:220px 1fr;gap:24px;align-items:start}
+@media (max-width:800px){.guides{grid-template-columns:1fr}.toc{position:static!important}}
+.toc{position:sticky;top:80px;display:flex;flex-direction:column;gap:2px}
+.toc a{color:var(--mute);text-decoration:none;padding:6px 10px;border-left:2px solid var(--line)}
+.toc a:hover{color:var(--ink);border-left-color:var(--acc)}
+.guide{max-width:78ch}
+.guide section{margin-bottom:32px;scroll-margin-top:110px}
+.guide ol,.guide ul{padding-left:20px}
+.guide li{margin-bottom:6px}
+.guide p{margin:0 0 10px}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.chain span{border:1px solid var(--line2);padding:6px 10px;border-radius:4px;background:var(--s1);font-size:13px}
+.chain em{color:var(--dim);font-style:normal}
+.coll-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.coll-grid div{background:var(--s1);border:1px solid var(--line);border-radius:4px;padding:8px 10px;font-size:12px}
+footer{max-width:1280px;margin:30px auto 0;padding:16px 20px 40px;color:var(--dim);font-size:12px;border-top:1px solid var(--line)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--acc);color:var(--acc-ink);padding:10px 16px;border-radius:4px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
+.toast.on{opacity:1}
+.guides>*,.grid-val>*{min-width:0}
+.guide .panel{overflow-x:auto}
+.seg button[aria-pressed=true] .sub{color:inherit;opacity:.8}
+@media (max-width:700px){
+  .bar{padding:8px 12px;gap:4px}
+  nav.tabs{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none}
+  nav.tabs button{white-space:nowrap;padding:8px 10px 6px}
+  main{padding:14px 12px}
+  h2{font-size:24px}
+}
+.dcbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:#1b1830;border:1px solid #3b3566;border-radius:6px;padding:10px 14px;margin:0 0 16px;font-size:13px}
+.dcbar b{color:#c9c2ff}
+.dcbar.err{background:#2a1414;border-color:#6b2b2b}
+.dcbar.err b{color:var(--bad)}
+.drop{border:1px dashed var(--line2);border-radius:6px;padding:26px 12px;text-align:center;cursor:pointer;background:var(--bg)}
+.drop:hover,.drop.over{border-color:var(--acc)}
+.scanstage{background:var(--s1);border:1px solid var(--line);border-radius:6px;overflow:auto;max-height:78vh}
+.scanstage canvas{display:block;max-width:100%;cursor:crosshair;touch-action:none}
+.thumb{display:block;max-width:96px;max-height:64px;border:1px solid var(--line2);border-radius:3px;background:#000}
+.alt{display:inline-flex;align-items:center;gap:4px;background:var(--bg);border:1px solid var(--line2);border-radius:3px;padding:2px 6px 2px 2px;font-size:11px;cursor:pointer;margin:0 4px 4px 0}
+.alt img{width:22px;height:22px;object-fit:contain}
+.alt:hover{border-color:var(--acc)}
+.mt{display:flex;align-items:center;gap:8px}
+.mt img{width:36px;height:36px;object-fit:contain;background:var(--bg);border-radius:3px}
+.mt input{min-width:220px;background:var(--bg);border:1px solid var(--line2);border-radius:3px;padding:6px 8px;min-height:34px}
+.st-tog{font-size:11px;margin-top:4px}
+.notoT tr.cur td{background:#2a1a0e}
+.notoT tr.cur td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <div class="brand">Rob Run <b>//</b> Crew Sheet<small>Looty Bay · game data build <span id="build"></span></small></div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-v="val" aria-selected="true">Valuator</button>
+      <button role="tab" data-v="scan" aria-selected="false">Scan Screenshot</button>
+      <button role="tab" data-v="heist" aria-selected="false">Heists</button>
+      <button role="tab" data-v="find" aria-selected="false">Item Finder</button>
+      <button role="tab" data-v="bld" aria-selected="false">Buildings</button>
+      <button role="tab" data-v="guide" aria-selected="false">Guides</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+<!-- ================= VALUATOR ================= -->
+<section class="view on" id="v-val">
+  <h2>Inventory valuator</h2>
+  <p class="lede">Add what's in your bag and trunk and you'll see what the Fence pays, how many cells it takes, and what you should keep instead of selling. Prices are the Fence's base price, scaled by your Notoriety.</p>
+  <div class="grid-val">
+    <div class="panel stack">
+      <div>
+        <label class="f" for="q">Add item</label>
+        <div class="search-wrap">
+          <input id="q" class="inp" placeholder="Search ~400 items: gold, tablet, room key…" autocomplete="off">
+          <div class="sugg" id="sugg" role="listbox"></div>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <input id="qn" class="inp qty num" type="number" min="1" value="1" aria-label="Quantity">
+          <span class="sub">qty for the next add. Press Enter in search to add the top match</span>
+        </div>
+      </div>
+      <div>
+        <label class="f">Quick add</label>
+        <div class="chips" id="quick"></div>
+      </div>
+      <hr class="sep">
+      <div>
+        <label class="f">Notoriety bonus <span class="num" id="notoV" style="color:var(--ink)">+0%</span></label>
+        <input type="range" id="noto" min="0" max="50" step="1" value="0" style="width:100%;accent-color:var(--acc)">
+        <div class="seg" id="notoPre" style="margin-top:6px">
+          <button data-n="0">Lvl 1<br><span class="sub">base</span></button>
+          <button data-n="35">Solo L4<br><span class="sub">≈+35%</span></button>
+          <button data-n="50">Max L5<br><span class="sub">≈+50%</span></button>
+        </div>
+        <p class="sub" style="margin:6px 0 0">Solo starts at Notoriety 4, Duo at 2. The exact % per level isn't published, so set what your Fence actually shows. Cash is never scaled.</p>
+      </div>
+      <div>
+        <label class="f">Bag</label>
+        <div class="seg" id="bag">
+          <button data-c="18">None<br><span class="sub">18</span></button>
+          <button data-c="30">Uncommon<br><span class="sub">30</span></button>
+          <button data-c="42">Epic<br><span class="sub">42</span></button>
+          <button data-c="54">Legendary<br><span class="sub">54</span></button>
+        </div>
+      </div>
+      <div class="row" style="flex-wrap:wrap">
+        <button class="btn" id="copy">Copy for Discord</button>
+        <button class="btn" id="png">Save as image</button>
+        <button class="btn ghost" id="clear">Clear all</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="totals">
+        <div><div class="k">Fence value</div><div class="v num" id="tFence">$0</div></div>
+        <div><div class="k">Cash</div><div class="v num" id="tCash">$0</div></div>
+        <div><div class="k">Cargo (Smuggler)</div><div class="v num" id="tCargo">$0</div></div>
+        <div class="grand"><div class="k">Total haul</div><div class="v num" id="tAll">$0</div></div>
+      </div>
+      <div class="panel" style="padding:12px 14px;margin-bottom:12px">
+        <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+          <div><b>Bag space</b> <span class="num" id="cells">0 / 18</span> cells <span class="sub" id="cellsNote"></span></div>
+          <label class="row sub" style="cursor:pointer"><input type="checkbox" id="packOn"> Show best pack (keeps most $ per cell)</label>
+        </div>
+        <div class="cap" id="capBar"><i style="width:0"></i></div>
+        <div class="sub" id="packNote"></div>
+      </div>
+      <div class="panel" style="padding:0">
+        <div class="tbl-wrap">
+        <table id="inv">
+          <thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Each</th><th class="r">Cells</th><th class="r" title="Value of a full stack per cell">$/cell</th><th class="r">Total</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+        </div>
+        <div class="empty-state" id="invEmpty" style="margin:14px">Nothing in the bag yet. Search above or tap a quick add.</div>
+      </div>
+      <ul class="alerts" id="alerts"></ul>
+      <div class="panel" style="padding:0;margin-top:12px" id="notoBox">
+        <div style="padding:12px 14px 0"><h3 style="margin:0">Sell value at each Notoriety %</h3><p class="sub" style="margin:2px 0 8px">What this inventory pays at every bonus level. Cash is never scaled. Your current setting is highlighted.</p></div>
+        <div class="tbl-wrap"><table class="notoT"><thead><tr><th>Bonus</th><th class="r">Fence items</th><th class="r">Cargo</th><th class="r">Cash</th><th class="r">Total</th><th class="r">vs base</th></tr></thead><tbody id="notoTbl"></tbody></table></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SCAN ================= -->
+<section class="view" id="v-scan">
+  <div class="dcbar" id="dcBar" hidden></div>
+  <h2>Scan a screenshot</h2>
+  <p class="lede">Drop in a screenshot of your backpack or trunk. Drag a box around the item grid and the tool matches every item against the icons of all ~380 items and reads stack counts. Check the matches, then send them to the valuator.</p>
+  <div class="grid-val">
+    <div class="panel stack">
+      <div id="drop" class="drop" tabindex="0">
+        <b>Drop a screenshot here</b><br><span class="sub">or click to choose · or paste with Ctrl+V</span>
+        <input type="file" id="file" accept="image/*" hidden>
+      </div>
+      <div>
+        <label class="f">Grid</label>
+        <div class="row">
+          <label class="sub">Columns <input id="gCols" class="inp num" type="number" min="1" max="12" value="6" style="width:70px;min-height:36px;padding:6px"></label>
+          <label class="sub">Rows <input id="gRows" class="inp num" type="number" min="1" max="20" value="3" style="width:70px;min-height:36px;padding:6px"></label>
+          <label class="sub row" style="gap:4px"><input type="checkbox" id="gAuto" checked> auto rows</label>
+        </div>
+        <p class="sub" style="margin:6px 0 0">The ROB RUN backpack and trunks are 6 cells wide. Drag on the image from the top-left corner of the first cell to the bottom-right corner of the last one. Use the arrow keys to nudge the box (Shift resizes it).</p>
+      </div>
+      <div class="row" style="flex-wrap:wrap">
+        <button class="btn pri" id="scanBtn" disabled>Scan items</button>
+        <button class="btn ghost" id="wholeBtn" disabled>Use whole image</button>
+      </div>
+      <label class="row sub" style="cursor:pointer"><input type="checkbox" id="ocrOn" checked> Read stack counts (OCR, needs internet the first time)</label>
+      <div class="sub" id="scanStatus"></div>
+    </div>
+    <div>
+      <div class="scanstage" id="stage"><canvas id="scv"></canvas><div class="sub" id="stageHint" style="padding:40px;text-align:center">Your screenshot will show here.</div></div>
+    </div>
+  </div>
+  <div id="scanOut" style="display:none;margin-top:16px">
+    <div class="totals">
+      <div><div class="k">Fence value</div><div class="v num" id="sFence">$0</div></div>
+      <div><div class="k">Cash</div><div class="v num" id="sCash">$0</div></div>
+      <div><div class="k">Items found</div><div class="v num" id="sCount">0</div></div>
+      <div class="grand"><div class="k">Total</div><div class="v num" id="sAll">$0</div></div>
+    </div>
+    <div class="panel" style="padding:0">
+      <div class="tbl-wrap"><table id="scanT"><thead><tr><th>Seen</th><th>Item (edit to fix)</th><th>Other guesses</th><th class="r">Qty</th><th class="r">Value</th><th></th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="row" style="margin:12px 0;flex-wrap:wrap">
+      <button class="btn pri" id="shareDc" hidden>Share to Discord</button>
+      <button class="btn pri" id="toVal">Add to valuator</button>
+      <button class="btn" id="replVal">Replace valuator inventory</button>
+      <span class="sub">Matches are best guesses. Check anything marked <span class="tag empty" style="margin:0">check</span>.</span>
+    </div>
+    <div class="panel" style="padding:0">
+      <div style="padding:12px 14px 0"><h3 style="margin:0">Sell value at each Notoriety %</h3></div>
+      <div class="tbl-wrap"><table class="notoT"><thead><tr><th>Bonus</th><th class="r">Fence items</th><th class="r">Cargo</th><th class="r">Cash</th><th class="r">Total</th><th class="r">vs base</th></tr></thead><tbody id="sNotoTbl"></tbody></table></div>
+    </div>
+  </div>
+  <datalist id="allItems"></datalist>
+</section>
+
+<!-- ================= HEISTS ================= -->
+<section class="view" id="v-heist">
+  <h2>Grand heists</h2>
+  <p class="lede">The four city-announced jobs, what each one needs, and how to get it. Requirements turn green when the item is in your <a href="#" data-goto="val">valuator inventory</a>, so you can track your prep there.</p>
+  <div class="heists" id="heists"></div>
+  <hr class="sep" style="margin:28px 0">
+  <h3>Barter at Lenny's Motel</h3>
+  <p class="lede">Trade with Lenny, or press E → Barter at the Suspicious Door (steel door with a black crown and an orange LED sign). The motel is a safe zone. "Full" means the item's meter is filled.</p>
+  <div class="panel" style="padding:0"><div class="tbl-wrap"><table id="barterT"><thead><tr><th>You get</th><th>You hand over</th><th class="r">Worth if sold instead</th><th>Note</th></tr></thead><tbody></tbody></table></div></div>
+  <hr class="sep" style="margin:28px 0">
+  <h3>Fill-up items</h3>
+  <p class="lede">Bought empty and filled by playing. They're worth little empty and a lot full, and most heist tools are built from them. If you die as a Criminal you lose them, so don't take a nearly full one into a fight.</p>
+  <div class="panel" style="padding:0"><div class="tbl-wrap"><table id="fillT"><thead><tr><th>Item</th><th>How it fills</th><th>Used for</th><th>Unlock</th><th>Sells full</th></tr></thead><tbody></tbody></table></div></div>
+</section>
+
+<!-- ================= FINDER ================= -->
+<section class="view" id="v-find">
+  <h2>Item finder</h2>
+  <p class="lede">Where to find loot, keys, heist tools and production inputs in Looty Bay. Container and safe contents are rolled by the server, so where it says "random roll" nobody knows the odds.</p>
+  <div class="filters">
+    <input class="inp" id="fq" placeholder="Search: keys, gold, reagents, jammer…">
+    <div class="chips" id="fcats"></div>
+  </div>
+  <div class="panel" style="padding:0"><div class="tbl-wrap"><table id="findT"><thead><tr><th>Item</th><th>Where</th><th>How / notes</th><th>Type</th></tr></thead><tbody></tbody></table></div></div>
+  <hr class="sep" style="margin:28px 0">
+  <h3>Every key</h3>
+  <p class="lede">33 keys, each opens exactly one place. Only a masked Criminal can use them. The Fence pays just 10% of list, so use them, don't sell them. Keyed safes can't be drilled.</p>
+  <div class="filters"><input class="inp" id="kq" placeholder="Filter keys by building…"></div>
+  <div class="panel" style="padding:0"><div class="tbl-wrap"><table id="keyT"><thead><tr><th>Key</th><th>Opens</th><th class="r">Fence pays</th><th>How to get it</th></tr></thead><tbody></tbody></table></div></div>
+</section>
+
+<!-- ================= BUILDINGS ================= -->
+<section class="view" id="v-bld">
+  <h2>Buildings</h2>
+  <p class="lede">All 28 robbable buildings. "Loot value" is the guaranteed loot-node range at base price; safes and containers are extra and random. Loot respawns after 3 min (bank 4 min).</p>
+  <div class="filters">
+    <input class="inp" id="bq" placeholder="Filter by name, loot or key…">
+    <div class="chips" id="btiers"></div>
+  </div>
+  <div class="panel" style="padding:0"><div class="tbl-wrap"><table id="bldT"><thead><tr><th>Building</th><th>Main loot</th><th>Keys</th><th>Safes</th><th class="r">Cams</th><th>Panel</th><th class="r">Loot value</th></tr></thead><tbody></tbody></table></div></div>
+  <p class="sub">Panel = electrical panel at the back. Breach it masked to kill the alarm and cameras together. Without one you have to shoot every camera.</p>
+</section>
+
+<!-- ================= GUIDES ================= -->
+<section class="view" id="v-guide">
+  <h2>Guides</h2>
+  <p class="lede">The short version of what experienced players do, from the community wikis and creator videos.</p>
+  <div class="guides">
+    <nav class="toc">
+      <a href="#g-first">Your first hour</a>
+      <a href="#g-roles">Roles &amp; what you lose</a>
+      <a href="#g-clean">Rob a store cleanly</a>
+      <a href="#g-keys">The key snowball</a>
+      <a href="#g-loot">What to grab first</a>
+      <a href="#g-sell">Selling safely</a>
+      <a href="#g-unlock">What to unlock first</a>
+      <a href="#g-coll">Collections</a>
+      <a href="#g-cargo">Cargo prices</a>
+      <a href="#g-wipe">The weekly wipe</a>
+    </nav>
+    <div class="guide">
+      <section id="g-first"><h3>Your first hour</h3>
+        <ol>
+          <li><b>Break out of prison.</b> Talk to the Tattoo Artist, then use an escape point.</li>
+          <li><b>Meet Lenny at Lenny's Motel.</b> It's a safe zone, and his laptop is your Black Market until you own a base.</li>
+          <li><b>Rent a car</b> and drive off the edge of the area to open the map, then pick Looty Bay.</li>
+          <li><b>Hit the Gun Shop and Equipment Store early.</b> Players clear them in the first minutes of a new city for free weapons and armour.</li>
+          <li><b>Mask up somewhere quiet</b>, grab something valuable, sell it at a Fence ($ van), and leave the city.</li>
+          <li><b>Open a bank account and launder.</b> Cash on you can be stolen. Money in your account can't.</li>
+          <li><b>Grab every plant and reagent canister you see</b>, even without a grow room or lab. Someone will buy them.</li>
+        </ol>
+        <p><b>Starter kit (~$44k):</b> DP-9 Mk1 ($300), Lockpick ($5k research + $99), Light Body Armor ($5k + $4k), Sports Bag ($5k + $5k), Action Camera ($5k + $15k). One full Action Camera sells for $50k and pays for the whole kit.</p>
+      </section>
+      <section id="g-roles"><h3>Roles &amp; what you lose</h3>
+        <ul>
+          <li><b>Citizen</b> (no mask): keeps everything on death, free healing, no weapons. Scout as a Citizen.</li>
+          <li><b>Criminal</b> (mask on): loses the whole inventory on death. Loot is only yours once you leave the city.</li>
+          <li><b>Police</b>: sign in at the station, free gear and car, keep your inventory. Can only attack Criminals. Arrests pay more than kills.</li>
+        </ul>
+        <div class="panel" style="padding:0;margin:10px 0"><table>
+          <thead><tr><th>How it ends</th><th>You keep</th><th>You lose</th></tr></thead>
+          <tbody>
+            <tr><td>Surrender (Q)</td><td>Everything you're wearing</td><td>Your bag</td></tr>
+            <tr><td>Knocked out &amp; arrested</td><td>Everything you're wearing</td><td>Your bag</td></tr>
+            <tr><td>Cop takes your bribe</td><td>Everything</td><td>The bribe (from your bank)</td></tr>
+            <tr><td>Killed as a Criminal</td><td>Nothing</td><td>Whole inventory</td></tr>
+          </tbody></table></div>
+        <p><b>Wanted level</b> rises when you kill Civilians or shop staff. At level 3 you're Most Wanted, with a bounty and your position shown to everyone. <b>Notoriety</b> is different: it rises as you commit crimes and makes the Fence and Smuggler pay more.</p>
+      </section>
+      <section id="g-clean"><h3>Rob a store cleanly</h3>
+        <ol>
+          <li><b>Scout unmasked.</b> Drive through nearby bushes to flush out campers.</li>
+          <li><b>Park hidden, facing your exit</b>: a garage, a bush or an alley. At the Gas Station, park in the garage and shut the door.</li>
+          <li><b>Mask up out of camera view</b>, round a corner or in a bush.</li>
+          <li><b>Kill the alarm</b>: breach the electrical panel at the back. The bank, Art Gallery, Police Station, Grand Hotel and both Gun Shops have no panel, so shoot every camera there.</li>
+          <li><b>Cabinets first.</b> They don't trigger the alarm and often hold purples. A ⚠ next to "break" means it will set off the alarm.</li>
+          <li><b>Aim at staff</b> so they don't phone the police. Don't kill them. Three civilian kills fill your Wanted meter.</li>
+          <li><b>Break the cash box last.</b> The alarm fires 7 s later, which is enough time to leave.</li>
+          <li><b>Use the trunk</b>: fill the bag, dump it in the car, go again. Hold G and sweep to move items fast.</li>
+        </ol>
+        <p>Pack lockpicks, the key, a Mini Drill for safes, a USB for computers, and your Code Tablet and Action Camera so they fill while you work.</p>
+      </section>
+      <section id="g-keys"><h3>The key snowball</h3>
+        <div class="chain"><span><b style="color:var(--r-unc)">Green Safe Key</b></span><em>→</em><span>Safe: valuables, ~50% a purple key</span><em>→</em><span><b style="color:var(--r-epic)">Purple Room Key</b></span><em>→</em><span>Drill safes, bushes, cargo, a shot at gold</span><em>→</em><span><b style="color:var(--r-leg)">Gold Keycard</b></span></div>
+        <ul>
+          <li><b>Green keys</b> come from cabinets, rugs, jewel cases and dead players. Each marks a safe on your map. Carry 3+ into every run.</li>
+          <li><b>Pair keys:</b> if you have a Room Key, try to get the green Safe Key for the same building too.</li>
+          <li><b>Purple rooms</b> nearly always have bushes on the floor. Grab the plant first because it's the best cargo in the room. Bring Mini Drills (needs a tier 2 district plot).</li>
+          <li><b>Gold rooms</b> such as the Art Gallery vault and the hotel storeroom can be done in stealth. Grab cargo money bags first (~$250k each) and pull the levers for hidden loot.</li>
+          <li><b>Fast key farm:</b> the west Jewelry Store is under 15 s from the exit bridge. Drive in, empty every case, leave along the beach. Players report dozens of keys an hour.</li>
+        </ul>
+      </section>
+      <section id="g-loot"><h3>What to grab first</h3>
+        <p>When the bag is full, keep the most money per cell. Open the <a href="#" data-goto="val">valuator</a> and tick "Show best pack" to have it work this out.</p>
+        <ol>
+          <li><b>Gold bars</b> ($130k per cell) and the <b>BIG EGG</b> ($137.5k per cell).</li>
+          <li><b>Exotics</b>: any WISH Ring, Plush Car Charm, Diamond in Case… ~$200k for 1 cell.</li>
+          <li><b>Cash</b>: $25k per cell, never scaled, can't be lost to a bad Fence price.</li>
+          <li><b>Grenade crates</b> at the Police Station: Gas ~$121k a crate.</li>
+          <li><b>Powder</b> (~$12k per cell) and <b>Costume Jewelry</b> ($7.5k per full stack of 50).</li>
+          <li><b>Shelf loot</b> (alcohol, meds, parts…) is $2.5k per full cell, so drop it first, unless you need 10 for a collection set.</li>
+        </ol>
+        <p>Don't carry multi-cell junk: press E to quick-dismantle it. An armour chest plate is about $1.5k per cell.</p>
+      </section>
+      <section id="g-sell"><h3>Selling safely</h3>
+        <ul>
+          <li><b>Safest: North beach Fence</b> (Loraine Hills). Open ground, lots of exits, far from the police.</li>
+          <li><b>Good: South beach Fence</b> at the Sunny Beach pier. Gets ratted more often.</li>
+          <li><b>Risky: Downtown Fences.</b> The north-east one in the tunnel has only two entrances, and the south one is near the main bridge and the cops.</li>
+          <li>Sell about $100k at a time and listen for cars between batches. Skip the Sales Center because it's camped.</li>
+          <li>You don't have to sell right away. Leave the city and come back as a Civilian.</li>
+          <li><b>Cargo</b> goes to the Smuggler (2 vans in the city), not the Fence. Each delivery fills your Cargo Sheet.</li>
+          <li>Stay ~25–40 min and an end-of-round timer appears. When it runs out you're sent home <i>with your bag</i>. Some players mask up only in the last 1–3 minutes.</li>
+        </ul>
+      </section>
+      <section id="g-unlock"><h3>What to unlock first</h3>
+        <div class="panel" style="padding:0"><table><thead><tr><th>Path</th><th>Order</th><th class="r">Research</th></tr></thead><tbody>
+          <tr><td>Everyone</td><td>Lockpick → Sports Bag → Light Body Armor → KL-545 Mk1</td><td class="r num">$40,000</td></tr>
+          <tr><td>Heister</td><td>+ Cargo Workbench → Medium Armor → Action Camera → Code Tablet → Mini Drill → bigger bag → USB → Deposit Box Keys</td><td class="r num">$375,000</td></tr>
+          <tr><td>Grower</td><td>Grow Room → Grow Table → Fan → Water Pump → UV Lamp</td><td class="r num">$980,000</td></tr>
+          <tr><td>Cook</td><td>Chemical Lab → Reactor → Freezer + Lab Table → Industrial Engine</td><td class="r num">$215,000</td></tr>
+          <tr><td>Police</td><td>Sergeant → Lieutenant → Captain's Badge</td><td class="r num">$730,000</td></tr>
+        </tbody></table></div>
+        <p style="margin-top:10px"><b>Fill-item order:</b> Action Camera ($5k) → Code Tablet ($25k, fills after 4 safes) → USB ($50k, best pay per point) → Deposit Box Keys ($100k, only if you're going for the gold vault).</p>
+        <h3 style="margin-top:16px">Gear kit per district tier (base laptop)</h3>
+        <div class="panel" style="padding:0"><table><thead><tr><th>Tier</th><th>Kit</th><th class="r">Cost</th></tr></thead><tbody>
+          <tr><td>1</td><td>KL-545 Mk1, Medium Armor, 5 Steel Plates (Unc), 5 Painkillers, Sports Bag (Unc), Pouch, 20 Lockpicks</td><td class="r num">$38,840</td></tr>
+          <tr><td>2</td><td>JP-7 Mk1, Assault Armor, Painkillers (Epic), Sports Bag (Epic), Mini Drill</td><td class="r num">$151,480</td></tr>
+          <tr><td>3</td><td>AP Scalar Mk1, Heavy Armor, Steel Plates (Leg), Injectors (Leg), Sports Bag (Leg), Mini Drill</td><td class="r num">$383,780</td></tr>
+        </tbody></table></div>
+      </section>
+      <section id="g-coll"><h3>Collections: pack them, don't sell them</h3>
+        <p>With a Collection Table at your base, pack a full set into a crate and sell it to the Smuggler. Even the cheapest set turns ~$1,500 of junk into a $50,000 crate. The valuator flags collection pieces in <span class="tag coll" style="margin:0">set</span>. Which sets you can pack depends on your Collection Table upgrades.</p>
+        <div id="collBox"></div>
+      </section>
+      <section id="g-cargo"><h3>Cargo prices (Smuggler, base)</h3>
+        <p>Cargo rides in the trunk, not your bag. Drawing a weapon makes you drop it, and cops can seize it. Open crates at home on a Cargo Workbench, or sell them sealed.</p>
+        <div class="panel" style="padding:0"><table id="cargoT"><thead><tr><th>Cargo</th><th class="r">Sells for</th><th>Note</th></tr></thead><tbody></tbody></table></div>
+      </section>
+      <section id="g-wipe"><h3>The weekly wipe (Federal Raid)</h3>
+        <p>Each server runs its own 7-day clock ("Federal raid in" in game). When it hits zero the feds take everything you own in that state: cash, bank credits, base, cars, gear, cargo and researched shipments.</p>
+        <ul>
+          <li><b>You keep:</b> total jail time (Authority), tattoos, B-Coin, skins and outfits.</li>
+          <li>What the feds take turns into jail-time years (up to 50 per state). Years unlock tattoos and late-game shipments for every future week.</li>
+          <li>Spend spare cash on shipments before the raid. A raid can't take what you've already researched in your jail-time total.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  Unofficial fan tool. Data: <a href="https://robrunwikijp.com/en/" target="_blank" rel="noopener">robrunwikijp.com</a> (game build 4055), <a href="https://robrunhelper.tips/" target="_blank" rel="noopener">robrunhelper.tips</a>, <a href="https://robrunwiki.com/en/robberies/" target="_blank" rel="noopener">robrunwiki.com</a>, collected Dec 2026. Prices are Fence base values and change with patches. Game names and item icons belong to Kefir. Your inventory is saved in this browser only.
+</footer>
+<div class="toast" id="toast"></div>
+
+<script>/*ITEMS*/</script>
+<script>/*DATA*/</script>
+<script>/*ICONS*/</script>
+<script>/*APP*/</script>
+<script>/*SCAN*/</script>
+</body>
+</html>
